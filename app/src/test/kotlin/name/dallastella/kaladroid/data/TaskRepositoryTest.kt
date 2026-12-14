@@ -30,9 +30,11 @@ class TaskRepositoryTest {
     }
     private val connection = Connection(server.url, "kala_pat_test")
     private var localNetworkBlocked = false
+    private var updates = 0
     private val store = FakeStore()
     private val dao = FakeDao()
-    private val repository = TaskRepository(store, dao, localNetwork = { localNetworkBlocked }, now = { now })
+    private val repository =
+        TaskRepository(store, dao, localNetwork = { localNetworkBlocked }, now = { now }, onUpdate = { updates++ })
 
     @After
     fun tearDown() = server.close()
@@ -136,6 +138,60 @@ class TaskRepositoryTest {
         assertNull(dao.sync.value)
     }
 
+    @Test
+    fun `answering a reminder updates the server, then the cache`() {
+        store.save(connection)
+        refresh()
+
+        responses["/api/v1/reminders/7/ack"] = answered("2026-12-15T10:00:00Z", "null")
+        val until = Instant.parse("2026-12-15T10:00:00Z")
+        runBlocking { repository.answerReminder(7, until) }
+        assertEquals("""{"snooze_until":"2026-12-15T10:00:00Z"}""", server.bodies.last())
+        assertEquals(until, dao.tasks.value.first().remindAt)
+
+        responses["/api/v1/reminders/7/ack"] = answered("2026-12-15T10:00:00Z", "\"2026-12-14T12:00:00Z\"")
+        runBlocking { repository.answerReminder(7, null) }
+        assertEquals("", server.bodies.last())
+        assertEquals(now, dao.tasks.value.first().remindedAt)
+    }
+
+    @Test
+    fun `an answer that fails changes nothing`() {
+        store.save(connection)
+        refresh()
+        val cached = dao.tasks.value
+
+        assertThrows(ApiException.Rejected::class.java) { runBlocking { repository.answerReminder(7, null) } }
+        assertEquals(cached, dao.tasks.value)
+    }
+
+    @Test
+    fun `a refresh overtaken by an answer fetches again`() {
+        store.save(connection)
+        var fetches = 0
+        // The server read the tasks for the first fetch just before the reminder was dismissed.
+        beforeResponse = { path -> if (path.startsWith("/api/v1/tasks") && ++fetches == 1) dismissElsewhere() }
+        refresh()
+
+        assertEquals(2, fetches)
+    }
+
+    /** Answers a reminder through another server, as the fake one is busy. */
+    private fun dismissElsewhere() = FakeServer { answered("2026-12-15T08:00:00Z", "\"2026-12-14T12:00:00Z\"") }.use {
+        val elsewhere = Connection(it.url, "kala_pat_test")
+        store.save(elsewhere)
+        runBlocking { repository.answerReminder(7, null) }
+        store.save(connection)
+    }
+
+    @Test
+    fun `reminders are updated even when a refresh fails`() {
+        store.save(connection)
+        server.close()
+        refreshFailsWith<IOException>()
+        assertEquals(1, updates)
+    }
+
     private class FakeStore : ConnectionStore {
         override val connection = MutableStateFlow<Connection?>(null)
         override val lastServerUrl = ""
@@ -165,6 +221,12 @@ class TaskRepositoryTest {
             this.sync.value = sync
         }
 
+        override suspend fun setReminder(id: Long, remindAt: Instant?, remindedAt: Instant?) {
+            tasks.value = tasks.value.map {
+                if (it.id == id) it.copy(remindAt = remindAt, remindedAt = remindedAt) else it
+            }
+        }
+
         override suspend fun deleteTasks() {
             tasks.value = emptyList()
         }
@@ -175,6 +237,12 @@ class TaskRepositoryTest {
     }
 
     private companion object {
+        /** The answer to snoozing or dismissing the reminder of the first task. */
+        fun answered(remindAt: String, remindedAt: String) = Response(
+            200,
+            """{"id":7,"title":"Call Bob","tags":[],"remind_at":"$remindAt","reminded_at":$remindedAt}""",
+        )
+
         const val TASKS = """[
             {"id":7,"title":"Call Bob","notes":"","tags":["client:acme","status:open"],"due_date":"2026-12-14",
              "remind_at":"2026-12-15T09:00:00+01:00","reminded_at":null,"ended_at":null,

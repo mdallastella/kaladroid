@@ -40,6 +40,15 @@ data class Sync(
     @PrimaryKey val id: Int = 0,
 )
 
+/** A reminder that has been shown on this device. */
+@Entity
+data class ShownReminder(
+    @PrimaryKey val taskId: Long,
+    /** The time the reminder was set for, which tells it from a later one of the same task. */
+    val remindAt: Instant,
+    val at: Instant,
+)
+
 @Dao
 interface TaskDao {
     @Query("SELECT * FROM Task ORDER BY position")
@@ -60,6 +69,9 @@ interface TaskDao {
     @Query("DELETE FROM Sync")
     suspend fun deleteSync()
 
+    @Query("UPDATE Task SET remindAt = :remindAt, remindedAt = :remindedAt WHERE id = :id")
+    suspend fun setReminder(id: Long, remindAt: Instant?, remindedAt: Instant?)
+
     @Transaction
     suspend fun clear() {
         deleteTasks()
@@ -74,11 +86,35 @@ interface TaskDao {
     }
 }
 
+@Dao
+interface ReminderDao {
+    /** The tasks with an unanswered reminder, due or not. */
+    @Query("SELECT * FROM Task WHERE remindAt IS NOT NULL AND remindedAt IS NULL ORDER BY remindAt")
+    suspend fun pending(): List<Task>
+
+    @Query("SELECT * FROM ShownReminder")
+    suspend fun shown(): List<ShownReminder>
+
+    @Insert
+    suspend fun insert(shown: List<ShownReminder>)
+
+    @Query("DELETE FROM ShownReminder")
+    suspend fun deleteShown()
+
+    @Transaction
+    suspend fun replaceShown(shown: List<ShownReminder>) {
+        deleteShown()
+        insert(shown)
+    }
+}
+
 /** A cache of server data: bump [version] on schema changes, and the old content is dropped. */
-@Database(entities = [Task::class, Sync::class], version = 1, exportSchema = false)
+@Database(entities = [Task::class, Sync::class, ShownReminder::class], version = 2, exportSchema = false)
 @ColumnTypeConverters(Converters::class)
 abstract class TaskDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
+
+    abstract fun reminderDao(): ReminderDao
 }
 
 class Converters {

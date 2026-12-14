@@ -26,7 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -36,10 +36,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.IOException
-import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import name.dallastella.kaladroid.R
 import name.dallastella.kaladroid.data.Sync
@@ -74,6 +72,7 @@ private fun TasksContent(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             state.error?.let { ErrorBanner(it, state.sync, onRefresh, onSignOut) }
+            if (state.error == null) ReminderSetupBanner(onChange = onRefresh)
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = onRefresh,
@@ -96,7 +95,7 @@ private fun TasksContent(
 
 @Composable
 private fun TaskList(state: TasksState) {
-    val dates = dateLabels(state.sync)
+    val dates = dateLabels(LocalResources.current, state.sync)
     // A list even when empty, so that it can be pulled to refresh.
     LazyColumn(Modifier.fillMaxSize()) {
         if (state.tasks.isEmpty() && state.sync != null) {
@@ -112,25 +111,6 @@ private fun TaskList(state: TasksState) {
         }
     }
 }
-
-@Composable
-internal fun dateLabels(sync: Sync?) = DateLabels(
-    now = Instant.now(),
-    profile = zoneOf(sync),
-    names = DayNames(
-        yesterday = stringResource(R.string.yesterday),
-        today = stringResource(R.string.today),
-        tomorrow = stringResource(R.string.tomorrow),
-    ),
-    locale = LocalConfiguration.current.locales[0],
-)
-
-/** The profile's timezone, or the device's if it isn't known here. */
-private fun zoneOf(sync: Sync?): ZoneId = try {
-    sync?.let { ZoneId.of(it.timezone) }
-} catch (_: DateTimeException) {
-    null
-} ?: ZoneId.systemDefault()
 
 @Composable
 private fun TaskRow(task: Task, dates: DateLabels) {

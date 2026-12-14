@@ -31,7 +31,10 @@ fun ErrorBanner(error: IOException, sync: Sync?, onRetry: () -> Unit, onSignOut:
                 Text(errorText(LocalResources.current, error))
                 if (sync != null) {
                     Text(
-                        stringResource(R.string.showing_cached, dateLabels(sync).instant(sync.at)),
+                        stringResource(
+                            R.string.showing_cached,
+                            dateLabels(LocalResources.current, sync).instant(sync.at),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

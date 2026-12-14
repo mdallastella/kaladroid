@@ -10,6 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Sign-in is a server URL plus a kala personal access token (`kala_pat_…`). Don't add email/password login or the refresh-cookie flow.
 - Offline is a read cache (Room): screens show cached data, but every change needs a connection. Don't queue writes for later; kala has no sync or conflict API.
 - Reminders must be scheduled on the device from each task's `remind_at`. kala has no push service: it only emits reminders to clients holding an open event stream, which Android won't keep alive in the background.
+- Background sync (`SyncWorker`) runs every 15 minutes and a single alarm is set for the next reminder. Anything that changes the cached tasks must end in `Reminders.update()`, which `TaskRepository` does through `onUpdate`. Put decisions about what to show and when in `planReminders`, which is pure and tested.
+- Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user grants in the settings; without it reminders fall back to inexact alarms.
 - Business rules stay on the server. Send quick-add text as the raw `quick` field instead of parsing it in Kotlin, and get the open-task filter from `GET /api/v1/filters/open` instead of hardcoding statuses (users can change which ones are terminal).
 - `due_date` is a calendar day (`YYYY-MM-DD`, no timezone); `remind_at` is an exact instant. Don't convert one into the other.
 - Android 17 blocks local network addresses, where a self-hosted kala may be, until the user grants `ACCESS_LOCAL_NETWORK`; without it connections only time out. Make every request through `KalaApi`, which reports this case, and ask for the permission only when the address is local (`LocalNetwork`).

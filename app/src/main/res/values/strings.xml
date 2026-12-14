@@ -31,6 +31,15 @@
     <string name="sign_out_text">This removes the token and the saved tasks from this device. Your tasks stay on the server.</string>
     <string name="cancel">Cancel</string>
 
+    <string name="reminders">Reminders</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="snooze_10_minutes">Snooze 10 min</string>
+    <string name="snooze_1_hour">Snooze 1 hour</string>
+    <string name="notifications_off">Notifications are off, so you won\'t get any reminders.</string>
+    <string name="alarms_inexact">Reminders may arrive some minutes late. Allow alarms to get them on time.</string>
+    <string name="allow">Allow</string>
+    <string name="not_now">Not now</string>
+
     <string name="error_unauthorized">The server didn\'t accept the token. It may be mistyped or revoked.</string>
     <string name="error_redirected">The server redirects to %1$s. Use its final address instead.</string>
     <string name="error_not_kala">The answer didn\'t come from kala (HTTP %1$d). Check the server address.</string>

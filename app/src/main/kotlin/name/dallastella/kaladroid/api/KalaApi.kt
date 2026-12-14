@@ -6,6 +6,7 @@ import java.net.HttpURLConnection.HTTP_MOVED_PERM
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -23,8 +24,16 @@ class KalaApi(private val serverUrl: String, private val token: String, private 
     /** The tasks matching [filter], in the server's order. */
     suspend fun tasks(filter: String): List<TaskDto> = get("/tasks?q=" + URLEncoder.encode(filter, "UTF-8"))
 
-    private suspend inline fun <reified T> get(path: String): T {
-        val (status, body) = request(path)
+    /** Dismisses the reminder of a task, or moves it to [snoozeUntil]. */
+    suspend fun answerReminder(taskId: Long, snoozeUntil: Instant?): TaskDto {
+        val body = snoozeUntil?.let { json.encodeToString(SnoozeDto(it.toString())) }.orEmpty()
+        return call("POST", "/reminders/$taskId/ack", body)
+    }
+
+    private suspend inline fun <reified T> get(path: String): T = call("GET", path, null)
+
+    private suspend inline fun <reified T> call(method: String, path: String, sent: String?): T {
+        val (status, body) = request(method, path, sent)
         return when (status) {
             in SUCCESS -> decode(status, body)
             HTTP_UNAUTHORIZED -> throw ApiException.Unauthorized(error(status, body).message)
@@ -32,23 +41,31 @@ class KalaApi(private val serverUrl: String, private val token: String, private 
         }
     }
 
-    private suspend fun request(path: String): Pair<Int, String> = try {
-        withContext(Dispatchers.IO) { fetch(path) }
+    private suspend fun request(method: String, path: String, sent: String?): Pair<Int, String> = try {
+        withContext(Dispatchers.IO) { fetch(method, path, sent) }
     } catch (e: ApiException) {
         throw e
     } catch (e: IOException) {
         throw if (localNetwork.blocks(URL(serverUrl).host)) ApiException.LocalNetworkBlocked(e) else e
     }
 
-    private fun fetch(path: String): Pair<Int, String> {
+    private fun fetch(method: String, path: String, sent: String?): Pair<Int, String> {
         val connection = URL("$serverUrl/api/v1$path").openConnection() as HttpURLConnection
         try {
+            connection.requestMethod = method
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             connection.setRequestProperty("Authorization", "Bearer $token")
             connection.setRequestProperty("Accept", "application/json")
+            if (sent != null) {
+                val bytes = sent.toByteArray()
+                connection.doOutput = true
+                connection.setFixedLengthStreamingMode(bytes.size)
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(bytes) }
+            }
             val status = connection.responseCode
             if (status in REDIRECT) throw ApiException.Redirected(connection.getHeaderField("Location"))
             val stream = if (status in SUCCESS) connection.inputStream else connection.errorStream
@@ -82,6 +99,9 @@ data class UserDto(val email: String, val timezone: String)
 
 @Serializable
 data class FilterDto(val query: String)
+
+@Serializable
+private data class SnoozeDto(@SerialName("snooze_until") val snoozeUntil: String)
 
 @Serializable
 data class TaskDto(

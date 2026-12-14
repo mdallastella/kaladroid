@@ -1,11 +1,15 @@
 package name.dallastella.kaladroid.ui
 
+import android.content.res.Resources
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import name.dallastella.kaladroid.R
+import name.dallastella.kaladroid.data.Sync
 
 /** The words used for the days around today. */
 data class DayNames(val yesterday: String, val today: String, val tomorrow: String)
@@ -45,3 +49,22 @@ class DateLabels(
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
+
+/** Labels as of now, in the language of [resources] and the timezone found in [sync]. */
+fun dateLabels(resources: Resources, sync: Sync?) = DateLabels(
+    now = Instant.now(),
+    profile = zoneOf(sync),
+    names = DayNames(
+        yesterday = resources.getString(R.string.yesterday),
+        today = resources.getString(R.string.today),
+        tomorrow = resources.getString(R.string.tomorrow),
+    ),
+    locale = resources.configuration.locales[0],
+)
+
+/** The profile's timezone, or the device's if it isn't known here. */
+private fun zoneOf(sync: Sync?): ZoneId = try {
+    sync?.let { ZoneId.of(it.timezone) }
+} catch (_: DateTimeException) {
+    null
+} ?: ZoneId.systemDefault()
