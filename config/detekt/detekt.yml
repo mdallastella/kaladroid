@@ -1,0 +1,11 @@
+# Overrides on top of detekt's default rules.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  MagicNumber:
+    # Theme.kt holds colour values; the rest repeats detekt's default.
+    excludes: ['**/Theme.kt', '**/test/**', '**/androidTest/**', '**/*.kts']
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']

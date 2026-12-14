@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+.idea/
+build/
+*.iml
+local.properties
+
+# signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# personal Claude Code files
+.claude/settings.local.json
+CLAUDE.local.md

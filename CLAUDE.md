@@ -5,7 +5,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 - `kaladroid` is a native Android client (Kotlin, Jetpack Compose, Gradle) for [kala](https://github.com/mdallastella/kala), a self-hosted task manager. The server is usually checked out at `../kala`; its README.md is the reference for the domain model, quick-add syntax and filter language.
 - v1 scope: reminders first, plus the list of open tasks and quick add. Other kala features (timers, reports, calendar, settings) are out of scope until asked for.
-- Not scaffolded yet. When the Gradle project is created, add the exact format, lint, test and single-test commands under Checks, and remove this line.
 
 ## Architecture decisions
 - Sign-in is a server URL plus a kala personal access token (`kala_pat_…`). Don't add email/password login or the refresh-cookie flow.
@@ -19,7 +18,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Prefer the Kotlin stdlib and AndroidX. Add a third-party library only when they clearly fall short, and say why when you add it.
 
 ## Checks (run before considering a change done)
-- ktlint (formatting and style), detekt (static analysis), Android Lint and unit tests must all pass.
+- Format: `./gradlew ktlintFormat`
+- All checks: `./gradlew check` (ktlint, detekt, Android Lint and unit tests; add `--continue` to see every failure at once)
+- Single test: `./gradlew :app:testDebugUnitTest --tests '*ThemeTest'`
+- Run on the emulator: `emulator -avd kaladroid`, then `./gradlew installDebug`
+
+## Build gotchas
+- AGP 9 compiles Kotlin itself: don't apply the `org.jetbrains.kotlin.android` plugin. The `kotlin` version in `gradle/libs.versions.toml` sets both the compiler and the Compose plugin.
+- detekt runs from the root project on `app/src`, because 1.23 doesn't support AGP 9's built-in Kotlin. Add new modules to `source` in the root `build.gradle.kts`, or they go unchecked.
+- Gradle runs on JDK 21, pinned in `gradle/gradle-daemon-jvm.properties`, whatever `JAVA_HOME` says.
 
 ## Git
 - Conventional Commits: `feat:`, `fix:`, `chore:`, `refactor:`, `test:`, `docs:`.
