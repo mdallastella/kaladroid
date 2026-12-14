@@ -1,0 +1,63 @@
+---
+name: kala-api
+description: How the kala server's REST API behaves, for the parts kaladroid uses. Use when writing or changing networking, API models, the Room cache, reminder scheduling, quick add or the open-task list, or when running a local kala server to test against.
+---
+
+# kala REST API for kaladroid
+
+This is a summary. The server code in `../kala` is the source of truth; check it when something here is missing or doesn't match, and fix this file:
+
+- `internal/api/routes.go`: every route and handler
+- `internal/service/tasks.go`: `TaskInput` (create) and `TaskPatch` (update)
+- `internal/service/digest.go`: reminders, briefing and wrap-up
+- `web/src/api/types.ts`: response types, including which fields are nullable
+- `README.md`: quick-add syntax and filter language
+
+If `../kala` isn't checked out, read the files on GitHub (`mdallastella/kala`).
+
+## Basics
+
+- JSON under `<server URL>/api/v1`, with `Authorization: Bearer kala_pat_…`. `GET /me` is a cheap way to validate the URL and token, and returns the user's `timezone`.
+- Errors are `{"error": {"code", "message", "details?"}}`. Codes: `invalid` 400, `unauthorized` 401, `forbidden` 403, `not_found` 404, `conflict` 409, `too_large` 413, `rate_limited` 429, `internal` 500. `message` is meant for display, for example for quick-add syntax errors.
+- Request bodies reject unknown fields with a 400, so send only documented ones.
+- In `PATCH /tasks/{id}`, an absent field means "unchanged" and `null` clears it. Only `due_date` and `remind_at` accept `null`. The JSON serializer must therefore omit unset fields and still be able to send an explicit `null`.
+
+## Endpoints for v1
+
+| | |
+|---|---|
+| `GET /filters/open` | `{"query": "…"}`, the user's filter for open tasks |
+| `GET /tasks?q=<filter>&limit=<n>` | array of tasks, at most 2000, no paging; `sort:priority,due` can be added to `q` |
+| `GET /tasks/{id}` | one task |
+| `POST /tasks` | create; `{"quick": "Call Bob #client:acme due:fri remind:thu 9:00"}` returns 201 and the task |
+| `POST /tasks/parse` | `{"quick": "…"}`, a preview that fails exactly when saving would |
+| `PATCH /tasks/{id}` | update; `{"closed": true}` ends the task, `false` reopens it |
+| `POST /reminders/{id}/ack` | acknowledge or snooze; `{id}` is the **task** id |
+| `GET /tags`, `GET /namespaces` | for quick-add completion and tag colours |
+| `GET /events` | server-sent events |
+
+## Reminders
+
+- A task has one reminder: `remind_at` (RFC 3339 instant or null) and `reminded_at` (when it was acknowledged, or null). It is pending while `remind_at` is set and `reminded_at` is null.
+- `q=remind:pending` finds unacknowledged reminders, future ones included; combine it with the open filter to skip ended tasks. `remind:due` finds those already due.
+- Acknowledge: `POST /reminders/{id}/ack` with an empty body.
+- Snooze: the same route with `{"snooze_until": "<RFC 3339>"}`, which must be in the future. It moves `remind_at` and clears `reminded_at`.
+- The server repeats an unacknowledged reminder every 24 hours, but only to connected clients. The app has to reproduce this locally.
+- Reminders can be changed, acknowledged or ended from the web app, the extension or MCP. After each sync, reschedule changed alarms and cancel those that are no longer pending. Alarms are also lost on reboot.
+
+## Event stream
+
+- `GET /events` is useful while the app is in the foreground, not as a background delivery mechanism.
+- Events: `changed` with `{"kinds": ["tasks", "tags", …]}`, `reminder` with the task, and `briefing` / `wrapup` without data. Lines starting with `:` are keep-alives, sent every 25 seconds.
+- `changed` doesn't say which task changed, and slow clients can miss events: refetch on `changed` and on every reconnect.
+- Connecting immediately replays all due reminders, so don't notify twice for one the app already showed.
+
+## Quick-add completion
+
+`../kala/extension/src/lib/quickadd.ts` has the small pure helpers for `#tag`, `@project` and `!priority` completion. Port those if completion is needed; leave parsing to the server.
+
+## Local server for testing
+
+- In `../kala`, `make dev-api` serves the API on `:8080` with open signup and its own `kala-dev.db`. Create the token in the web app (`make dev-web`, port 5173) under **Settings → Access tokens & MCP**.
+- From the Android emulator the host is `http://10.0.2.2:8080`.
+- It is plain HTTP, which Android blocks by default. Allow cleartext in the debug build only.
