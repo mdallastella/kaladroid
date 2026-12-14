@@ -60,4 +60,5 @@ If `../kala` isn't checked out, read the files on GitHub (`mdallastella/kala`).
 
 - In `../kala`, `make dev-api` serves the API on `:8080` with open signup and its own `kala-dev.db`. Create the token in the web app (`make dev-web`, port 5173) under **Settings → Access tokens & MCP**.
 - From the Android emulator the host is `http://10.0.2.2:8080`.
-- It is plain HTTP, which Android blocks by default. Allow cleartext in the debug build only.
+- It is plain HTTP, which only debug builds allow (`app/src/debug/AndroidManifest.xml`).
+- `10.0.2.2` counts as a local network address, so the app asks for the “Nearby devices” permission on Android 17.

@@ -1,5 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">kaladroid</string>
-    <string name="no_tasks">No tasks yet</string>
+
+    <string name="sign_in_title">Connect to kala</string>
+    <string name="server_url">Server address</string>
+    <string name="server_url_example" translatable="false">kala.example.com</string>
+    <string name="token">Access token</string>
+    <string name="token_help">Create one in kala under Settings → Access tokens &amp; MCP.</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="sign_in">Connect</string>
+    <string name="signing_in">Connecting…</string>
+    <string name="error_invalid_url">Enter an address such as kala.example.com.</string>
+    <string name="error_insecure_url">Use an https:// address. Over http:// your token could be read by others.</string>
+    <string name="error_invalid_token">A kala token starts with kala_pat_. Copy the whole token.</string>
+
+    <string name="open_tasks">Open tasks</string>
+    <string name="no_tasks">No open tasks</string>
+    <string name="priority">Priority: %1$s</string>
+    <string name="due">Due: %1$s</string>
+    <string name="reminder">Reminder: %1$s</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="showing_cached">Last updated: %1$s.</string>
+    <string name="retry">Try again</string>
+    <string name="change_token">Enter a new token</string>
+    <string name="sign_out">Disconnect</string>
+    <string name="sign_out_title">Disconnect from kala?</string>
+    <string name="sign_out_text">This removes the token and the saved tasks from this device. Your tasks stay on the server.</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="error_unauthorized">The server didn\'t accept the token. It may be mistyped or revoked.</string>
+    <string name="error_redirected">The server redirects to %1$s. Use its final address instead.</string>
+    <string name="error_not_kala">The answer didn\'t come from kala (HTTP %1$d). Check the server address.</string>
+    <string name="error_local_network">Android doesn\'t let kaladroid reach your local network, where this server is. Allow “Nearby devices” in the app\'s settings.</string>
+    <string name="app_settings">Open app settings</string>
+    <string name="error_unreachable">Can\'t reach the server. Check the address and your connection.</string>
 </resources>

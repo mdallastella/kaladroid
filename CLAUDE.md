@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Reminders must be scheduled on the device from each task's `remind_at`. kala has no push service: it only emits reminders to clients holding an open event stream, which Android won't keep alive in the background.
 - Business rules stay on the server. Send quick-add text as the raw `quick` field instead of parsing it in Kotlin, and get the open-task filter from `GET /api/v1/filters/open` instead of hardcoding statuses (users can change which ones are terminal).
 - `due_date` is a calendar day (`YYYY-MM-DD`, no timezone); `remind_at` is an exact instant. Don't convert one into the other.
+- Android 17 blocks local network addresses, where a self-hosted kala may be, until the user grants `ACCESS_LOCAL_NETWORK`; without it connections only time out. Make every request through `KalaApi`, which reports this case, and ask for the permission only when the address is local (`LocalNetwork`).
 - Use the `kala-api` skill before working on networking, sync or reminders.
 
 ## Dependencies
@@ -26,6 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build gotchas
 - AGP 9 compiles Kotlin itself: don't apply the `org.jetbrains.kotlin.android` plugin. The `kotlin` version in `gradle/libs.versions.toml` sets both the compiler and the Compose plugin.
 - detekt runs from the root project on `app/src`, because 1.23 doesn't support AGP 9's built-in Kotlin. Add new modules to `source` in the root `build.gradle.kts`, or they go unchecked.
+- Room is version 3 (`androidx.room3`): type converters are `@ColumnTypeConverter`. The database is only a cache, so bump its version instead of writing migrations.
 - Gradle runs on JDK 21, pinned in `gradle/gradle-daemon-jvm.properties`, whatever `JAVA_HOME` says.
 
 ## Git

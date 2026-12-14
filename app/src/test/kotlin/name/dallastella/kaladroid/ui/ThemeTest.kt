@@ -1,4 +1,4 @@
-package name.dallastella.kaladroid
+package name.dallastella.kaladroid.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance

@@ -1,4 +1,4 @@
-package name.dallastella.kaladroid
+package name.dallastella.kaladroid.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
