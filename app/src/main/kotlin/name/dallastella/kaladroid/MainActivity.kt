@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import name.dallastella.kaladroid.ui.KaladroidTheme
+import name.dallastella.kaladroid.ui.QuickAddViewModel
 import name.dallastella.kaladroid.ui.SignInScreen
 import name.dallastella.kaladroid.ui.SignInViewModel
 import name.dallastella.kaladroid.ui.TasksScreen
@@ -32,13 +33,17 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { TasksViewModel(app.repository) } }
     }
 
+    private val quickAddModel: QuickAddViewModel by viewModels {
+        viewModelFactory { initializer { QuickAddViewModel(app.repository) } }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             val connection by app.connections.connection.collectAsStateWithLifecycle()
             KaladroidTheme {
-                if (connection == null) SignInScreen(signInModel) else TasksScreen(tasksModel)
+                if (connection == null) SignInScreen(signInModel) else TasksScreen(tasksModel, quickAddModel)
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,22 +12,28 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,17 +51,38 @@ import name.dallastella.kaladroid.data.Sync
 import name.dallastella.kaladroid.data.Task
 
 @Composable
-fun TasksScreen(model: TasksViewModel, modifier: Modifier = Modifier) {
+fun TasksScreen(model: TasksViewModel, quickAdd: QuickAddViewModel, modifier: Modifier = Modifier) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { model.refresh() }
-    TasksContent(state, onRefresh = model::refresh, onSignOut = model::signOut, modifier)
+    val snackbar = remember { SnackbarHostState() }
+    quickAdd.added?.let { title ->
+        val message = stringResource(R.string.added, title)
+        LaunchedEffect(title) {
+            snackbar.showSnackbar(message)
+            quickAdd.clearAdded()
+        }
+    }
+    TasksContent(
+        state = state,
+        snackbar = snackbar,
+        onRefresh = model::refresh,
+        onAdd = quickAdd::show,
+        onSignOut = {
+            quickAdd.reset()
+            model.signOut()
+        },
+        modifier = modifier,
+    )
+    if (quickAdd.open) QuickAddSheet(quickAdd, state.sync, onAdded = model::refresh)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TasksContent(
     state: TasksState,
+    snackbar: SnackbarHostState,
     onRefresh: () -> Unit,
+    onAdd: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,6 +96,12 @@ private fun TasksContent(
                     TextButton(onClick = { confirmSignOut = true }) { Text(stringResource(R.string.sign_out)) }
                 },
             )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAdd) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_task))
+            }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -96,8 +130,8 @@ private fun TasksContent(
 @Composable
 private fun TaskList(state: TasksState) {
     val dates = dateLabels(LocalResources.current, state.sync)
-    // A list even when empty, so that it can be pulled to refresh.
-    LazyColumn(Modifier.fillMaxSize()) {
+    // A list even when empty, so that it can be pulled to refresh. The padding lets it scroll clear of the button.
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 88.dp)) {
         if (state.tasks.isEmpty() && state.sync != null) {
             item {
                 Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -141,15 +175,6 @@ private fun TaskRow(task: Task, dates: DateLabels) {
 }
 
 @Composable
-private fun Detail(
-    text: String,
-    weight: FontWeight? = null,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-) {
-    Text(text, color = color, fontWeight = weight, style = MaterialTheme.typography.bodySmall)
-}
-
-@Composable
 private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -178,7 +203,9 @@ private fun TasksPreview() {
     KaladroidTheme {
         TasksContent(
             TasksState(listOf(task), Sync(now, "Europe/Rome"), error = IOException()),
+            snackbar = SnackbarHostState(),
             onRefresh = {},
+            onAdd = {},
             onSignOut = {},
         )
     }

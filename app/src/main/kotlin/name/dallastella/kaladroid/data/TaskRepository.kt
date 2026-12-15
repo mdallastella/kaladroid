@@ -95,17 +95,47 @@ class TaskRepository(
         onUpdate()
     }
 
+    /** Creates a task from a quick-add line and returns its title. */
+    suspend fun addTask(quick: String): String {
+        val connection = signedIn()
+        val answer = connection.api().addTask(quick)
+        // First in the list until the next refresh puts it in the server's order.
+        val task = parsing { answer.toTask(position = -1) }
+        writes.withLock {
+            if (connections.connection.value == connection) {
+                changes++
+                if (answer.endedAt == null) dao.put(task)
+            }
+        }
+        onUpdate()
+        return task.title
+    }
+
+    /** How the server reads a quick-add line. Throws [ApiException.Rejected] if it can't be added. */
+    suspend fun preview(quick: String): QuickPreview {
+        val answer = signedIn().api().parse(quick)
+        return parsing {
+            QuickPreview(
+                title = answer.title,
+                tags = answer.tags.orEmpty(),
+                dueDate = answer.dueDate?.let(LocalDate::parse),
+                remindAt = answer.remindAt?.let(::parseInstant),
+                spent = answer.spent?.let { parseInstant(it.startedAt)..parseInstant(it.stoppedAt) },
+            )
+        }
+    }
+
+    suspend fun vocabulary(): Vocabulary {
+        val api = signedIn().api()
+        return Vocabulary(
+            tags = api.tags().map { it.name },
+            namespaces = api.namespaces().associate { space -> space.name to space.values.orEmpty().map { it.value } },
+        )
+    }
+
+    private fun signedIn(): Connection = connections.connection.value ?: throw ApiException.Unauthorized("signed out")
+
     private fun Connection.api() = KalaApi(serverUrl, token, localNetwork)
-
-    private inline fun <T> parsing(convert: () -> T): T = try {
-        convert()
-    } catch (e: DateTimeException) {
-        throw ApiException.NotKala(HTTP_OK, e)
-    }
-
-    private companion object {
-        const val HTTP_OK = 200
-    }
 }
 
 private fun TaskDto.toTask(position: Int) = Task(
@@ -121,3 +151,12 @@ private fun TaskDto.toTask(position: Int) = Task(
 )
 
 private fun parseInstant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
+
+private const val HTTP_OK = 200
+
+/** Runs [convert], blaming the server for dates that can't be read. */
+private inline fun <T> parsing(convert: () -> T): T = try {
+    convert()
+} catch (e: DateTimeException) {
+    throw ApiException.NotKala(HTTP_OK, e)
+}

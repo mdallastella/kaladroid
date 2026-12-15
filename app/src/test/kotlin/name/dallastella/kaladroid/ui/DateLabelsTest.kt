@@ -40,6 +40,12 @@ class DateLabelsTest {
     }
 
     @Test
+    fun `periods show their length`() {
+        assertEquals("45m, 22:00–22:45", labels().period(now..now.plusSeconds(45 * 60)))
+        assertEquals("1h 05m, 22:00–23:05", labels().period(now..now.plusSeconds(65 * 60)))
+    }
+
+    @Test
     fun `the device timezone decides the time of day`() {
         assertEquals("Today 22:00", labels().instant(now))
         assertEquals("Today 06:00", labels(profile = rome, device = tokyo).instant(now))

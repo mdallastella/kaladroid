@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Reminders must be scheduled on the device from each task's `remind_at`. kala has no push service: it only emits reminders to clients holding an open event stream, which Android won't keep alive in the background.
 - Background sync (`SyncWorker`) runs every 15 minutes and a single alarm is set for the next reminder. Anything that changes the cached tasks must end in `Reminders.update()`, which `TaskRepository` does through `onUpdate`. Put decisions about what to show and when in `planReminders`, which is pure and tested.
 - Exact alarms use `SCHEDULE_EXACT_ALARM`, which the user grants in the settings; without it reminders fall back to inexact alarms.
-- Business rules stay on the server. Send quick-add text as the raw `quick` field instead of parsing it in Kotlin, and get the open-task filter from `GET /api/v1/filters/open` instead of hardcoding statuses (users can change which ones are terminal).
+- Business rules stay on the server. Send quick-add text as the raw `quick` field instead of parsing it in Kotlin (previews come from `/tasks/parse`; `QuickAddTokens.kt` only finds the word to complete), and get the open-task filter from `GET /api/v1/filters/open` instead of hardcoding statuses (users can change which ones are terminal).
 - `due_date` is a calendar day (`YYYY-MM-DD`, no timezone); `remind_at` is an exact instant. Don't convert one into the other.
 - Android 17 blocks local network addresses, where a self-hosted kala may be, until the user grants `ACCESS_LOCAL_NETWORK`; without it connections only time out. Make every request through `KalaApi`, which reports this case, and ask for the permission only when the address is local (`LocalNetwork`).
 - Use the `kala-api` skill before working on networking, sync or reminders.
@@ -25,6 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - All checks: `./gradlew check` (ktlint, detekt, Android Lint and unit tests; add `--continue` to see every failure at once)
 - Single test: `./gradlew :app:testDebugUnitTest --tests '*ThemeTest'`
 - Run on the emulator: `emulator -avd kaladroid`, then `./gradlew installDebug`
+- The `kaladroid` emulator may be signed in to the user's real kala server. For automated tests use a throwaway emulator device and a local kala server with its own database, and always pass `adb -s <serial>`.
 
 ## Build gotchas
 - AGP 9 compiles Kotlin itself: don't apply the `org.jetbrains.kotlin.android` plugin. The `kotlin` version in `gradle/libs.versions.toml` sets both the compiler and the Compose plugin.

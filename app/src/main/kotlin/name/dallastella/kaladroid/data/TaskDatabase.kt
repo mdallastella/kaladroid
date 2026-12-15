@@ -10,6 +10,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
+import androidx.room3.Upsert
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,9 @@ interface TaskDao {
 
     @Insert
     suspend fun insert(sync: Sync)
+
+    @Upsert
+    suspend fun put(task: Task)
 
     @Query("DELETE FROM Task")
     suspend fun deleteTasks()

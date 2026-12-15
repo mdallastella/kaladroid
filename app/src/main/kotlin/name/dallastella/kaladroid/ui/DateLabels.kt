@@ -2,6 +2,7 @@ package name.dallastella.kaladroid.ui
 
 import android.content.res.Resources
 import java.time.DateTimeException
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -39,8 +40,20 @@ class DateLabels(
     }
 
     /** Tomorrow 09:00 */
-    fun instant(instant: Instant): String =
-        day(instant.atZone(profile).toLocalDate()) + " " + instant.atZone(device).format(TIME)
+    fun instant(instant: Instant): String = day(instant.atZone(profile).toLocalDate()) + " " + time(instant)
+
+    /** 1h 05m, 14:00–15:05 */
+    fun period(period: ClosedRange<Instant>): String {
+        val duration = Duration.between(period.start, period.endInclusive)
+        val length = if (duration.toHours() > 0) {
+            String.format(Locale.ROOT, "%dh %02dm", duration.toHours(), duration.toMinutesPart())
+        } else {
+            "${duration.toMinutes()}m"
+        }
+        return "$length, ${time(period.start)}–${time(period.endInclusive)}"
+    }
+
+    private fun time(instant: Instant) = instant.atZone(device).format(TIME)
 
     private fun LocalDate.format(pattern: String) = format(DateTimeFormatter.ofPattern(pattern, locale))
 

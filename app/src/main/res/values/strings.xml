@@ -31,6 +31,14 @@
     <string name="sign_out_text">This removes the token and the saved tasks from this device. Your tasks stay on the server.</string>
     <string name="cancel">Cancel</string>
 
+    <string name="add_task">Add task</string>
+    <string name="new_task">New task</string>
+    <string name="add">Add</string>
+    <string name="adding">Adding…</string>
+    <string name="added">Added “%1$s”</string>
+    <string name="spent">Time spent: %1$s</string>
+    <string name="quick_add_help">#tag · @project · !high · due:fri · remind:thu 9:00 · spent:1h30m</string>
+
     <string name="reminders">Reminders</string>
     <string name="dismiss">Dismiss</string>
     <string name="snooze_10_minutes">Snooze 10 min</string>

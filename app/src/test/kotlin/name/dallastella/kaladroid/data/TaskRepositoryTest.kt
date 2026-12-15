@@ -192,6 +192,45 @@ class TaskRepositoryTest {
         assertEquals(1, updates)
     }
 
+    @Test
+    fun `an added task is cached without waiting for a refresh`() {
+        store.save(connection)
+        responses["/api/v1/tasks"] = Response(201, """{"id":9,"title":"Buy milk","tags":["status:open"]}""")
+
+        assertEquals("Buy milk", runBlocking { repository.addTask("Buy \"milk\" #x") })
+        assertEquals("""{"quick":"Buy \"milk\" #x"}""", server.bodies.single())
+        assertEquals(listOf(9L), dao.tasks.value.map { it.id })
+        assertEquals(1, updates)
+    }
+
+    @Test
+    fun `a task added as ended is not listed`() {
+        store.save(connection)
+        responses["/api/v1/tasks"] =
+            Response(201, """{"id":9,"title":"Done","tags":["status:closed"],"ended_at":"2026-12-14T12:00:00Z"}""")
+
+        runBlocking { repository.addTask("Done #status:closed") }
+        assertTrue(dao.tasks.value.isEmpty())
+    }
+
+    @Test
+    fun `a preview shows what the server read`() {
+        store.save(connection)
+        val spent = """{"started_at":"2026-12-14T10:00:00Z","stopped_at":"2026-12-14T10:45:00Z"}"""
+        responses["/api/v1/tasks/parse"] =
+            Response(200, """{"title":"Call Bob","tags":null,"due_date":"2026-12-18","spent":$spent}""")
+
+        val start = Instant.parse("2026-12-14T10:00:00Z")
+        val expected = QuickPreview(
+            title = "Call Bob",
+            tags = emptyList(),
+            dueDate = LocalDate.parse("2026-12-18"),
+            remindAt = null,
+            spent = start..start.plusSeconds(2700),
+        )
+        assertEquals(expected, runBlocking { repository.preview("Call Bob due:fri spent:45m") })
+    }
+
     private class FakeStore : ConnectionStore {
         override val connection = MutableStateFlow<Connection?>(null)
         override val lastServerUrl = ""
@@ -219,6 +258,10 @@ class TaskRepositoryTest {
 
         override suspend fun insert(sync: Sync) {
             this.sync.value = sync
+        }
+
+        override suspend fun put(task: Task) {
+            tasks.value = tasks.value.filter { it.id != task.id } + task
         }
 
         override suspend fun setReminder(id: Long, remindAt: Instant?, remindedAt: Instant?) {
