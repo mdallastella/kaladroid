@@ -1,0 +1,43 @@
+name: check
+
+# ktlint, detekt, Android Lint and unit tests: the same `./gradlew check` as before a commit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The Gradle daemon is pinned to JDK 21 in gradle/gradle-daemon-jvm.properties.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # The runner's Android SDK is used; Gradle installs any missing platform itself.
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: ./gradlew check --continue
+
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            build/reports/
+          if-no-files-found: ignore
