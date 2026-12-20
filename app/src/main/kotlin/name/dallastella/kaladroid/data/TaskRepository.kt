@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import name.dallastella.kaladroid.api.ApiException
 import name.dallastella.kaladroid.api.KalaApi
 import name.dallastella.kaladroid.api.LocalNetwork
+import name.dallastella.kaladroid.api.QuickParseDto
 import name.dallastella.kaladroid.api.TaskDto
 
 /** The open tasks: read from the cache, refreshed from the server. */
@@ -121,6 +122,9 @@ class TaskRepository(
                 dueDate = answer.dueDate?.let(LocalDate::parse),
                 remindAt = answer.remindAt?.let(::parseInstant),
                 spent = answer.spent?.let { parseInstant(it.startedAt)..parseInstant(it.stoppedAt) },
+                parent = answer.parentId?.let { answer.ref(it) },
+                blocks = answer.blocks.orEmpty().map { answer.ref(it) },
+                blockedBy = answer.blockedBy.orEmpty().map { answer.ref(it) },
             )
         }
     }
@@ -148,7 +152,15 @@ private fun TaskDto.toTask(position: Int) = Task(
     dueDate = dueDate?.let(LocalDate::parse),
     remindAt = remindAt?.let(::parseInstant),
     remindedAt = remindedAt?.let(::parseInstant),
+    parentTitle = parent?.title,
+    // The cache stores lists of strings one per line.
+    blockers = blockedBy.filter { !it.ended }.map { it.title.replace('\n', ' ') },
+    openSubtasks = subtasks.open,
+    subtasks = subtasks.total,
 )
+
+/** The server names every task it refers to; an id without a title would be a server bug, so show the id alone. */
+private fun QuickParseDto.ref(id: Long) = TaskRef(id, refs?.get(id.toString()) ?: "#$id")
 
 private fun parseInstant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
 

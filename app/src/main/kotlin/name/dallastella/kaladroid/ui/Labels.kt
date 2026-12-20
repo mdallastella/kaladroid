@@ -4,10 +4,14 @@ import android.content.res.Resources
 import java.io.IOException
 import name.dallastella.kaladroid.R
 import name.dallastella.kaladroid.api.ApiException
+import name.dallastella.kaladroid.data.TaskRef
 
 /** The tags worth showing in the list, shortened as in kala's web app. */
 fun tagLabels(tags: List<String>): List<String> =
     tags.filter { !it.startsWith("priority:") && it != "status:open" }.map { it.removePrefix("project:") }
+
+/** A related task with its id, so that a mistyped id stands out. */
+fun taskLabel(task: TaskRef): String = "#${task.id} ${task.title}"
 
 /** Explains a failed request. */
 fun errorText(resources: Resources, error: IOException): String = when (error) {

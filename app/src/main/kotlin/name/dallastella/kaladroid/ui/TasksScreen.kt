@@ -158,6 +158,14 @@ private fun TaskRow(task: Task, dates: DateLabels) {
     ) {
         Text(task.title, style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            task.parentTitle?.let { Detail(stringResource(R.string.subtask_of, it)) }
+            if (task.blockers.isNotEmpty()) {
+                Detail(stringResource(R.string.blocked_by, task.blockers.joinToString()), FontWeight.SemiBold)
+            }
+            if (task.subtasks > 0) {
+                val done = task.subtasks - task.openSubtasks
+                Detail(stringResource(R.string.subtasks_done, done, task.subtasks))
+            }
             // A derived priority only repeats what the due date says.
             if (task.priority != null && !task.priorityDerived) {
                 Detail(stringResource(R.string.priority, task.priority), FontWeight.SemiBold)
@@ -199,6 +207,9 @@ private fun TasksPreview() {
         dueDate = LocalDate.now().minusDays(1),
         remindAt = now.plus(1, ChronoUnit.HOURS),
         remindedAt = null,
+        blockers = listOf("Get the figures"),
+        openSubtasks = 1,
+        subtasks = 3,
     )
     KaladroidTheme {
         TasksContent(

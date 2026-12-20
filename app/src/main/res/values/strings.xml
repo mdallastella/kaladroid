@@ -20,6 +20,10 @@
     <string name="priority">Priority: %1$s</string>
     <string name="due">Due: %1$s</string>
     <string name="reminder">Reminder: %1$s</string>
+    <string name="subtask_of">Subtask of: %1$s</string>
+    <string name="subtasks_done">Subtasks done: %1$d/%2$d</string>
+    <string name="blocks">Blocks: %1$s</string>
+    <string name="blocked_by">Blocked by: %1$s</string>
     <string name="yesterday">Yesterday</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
@@ -37,7 +41,7 @@
     <string name="adding">Adding…</string>
     <string name="added">Added “%1$s”</string>
     <string name="spent">Time spent: %1$s</string>
-    <string name="quick_add_help">#tag · @project · !high · due:fri · remind:thu 9:00 · spent:1h30m</string>
+    <string name="quick_add_help">#tag · @project · !high · due:fri · remind:thu 9:00 · spent:1h30m · parent:12</string>
 
     <string name="reminders">Reminders</string>
     <string name="dismiss">Dismiss</string>

@@ -85,6 +85,25 @@ class TaskRepositoryTest {
     }
 
     @Test
+    fun `refreshing caches subtasks and open blockers`() {
+        store.save(connection)
+        responses["/api/v1/tasks"] = Response(
+            200,
+            """[{"id":7,"title":"Call Bob","tags":[],"parent_id":3,"parent":{"id":3,"title":"Acme","ended":false},
+                 "blocked_by":[{"id":4,"title":"Done","ended":true},{"id":5,"title":"Get\nnumbers","ended":false}],
+                 "blocked":true,"subtasks":{"open":0,"total":0}},
+                {"id":3,"title":"Acme","tags":[],"parent_id":null,"blocked_by":[],"subtasks":{"open":1,"total":3}}]""",
+        )
+        refresh()
+
+        val (subtask, parent) = dao.tasks.value
+        assertEquals("Acme", subtask.parentTitle)
+        assertEquals(listOf("Get numbers"), subtask.blockers)
+        assertEquals(1 to 3, parent.openSubtasks to parent.subtasks)
+        assertNull(parent.parentTitle)
+    }
+
+    @Test
     fun `a failed refresh keeps the cache`() {
         store.save(connection)
         refresh()
@@ -229,6 +248,21 @@ class TaskRepositoryTest {
             spent = start..start.plusSeconds(2700),
         )
         assertEquals(expected, runBlocking { repository.preview("Call Bob due:fri spent:45m") })
+    }
+
+    @Test
+    fun `a preview names the related tasks`() {
+        store.save(connection)
+        responses["/api/v1/tasks/parse"] = Response(
+            200,
+            """{"title":"Call Bob","parent_id":3,"blocks":[4,5],"blocked_by":[6],
+                "refs":{"3":"Acme","4":"Invoice","5":"Report","6":"Numbers"}}""",
+        )
+
+        val preview = runBlocking { repository.preview("Call Bob parent:3 blocks:4,5 blockedby:6") }
+        assertEquals(TaskRef(3, "Acme"), preview.parent)
+        assertEquals(listOf(TaskRef(4, "Invoice"), TaskRef(5, "Report")), preview.blocks)
+        assertEquals(listOf(TaskRef(6, "Numbers")), preview.blockedBy)
     }
 
     private class FakeStore : ConnectionStore {

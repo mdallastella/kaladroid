@@ -30,6 +30,12 @@ data class Task(
     val remindAt: Instant?,
     /** When the reminder was acknowledged. */
     val remindedAt: Instant?,
+    /** The title of a subtask's parent, unless the parent is in the trash. */
+    val parentTitle: String? = null,
+    /** Titles of the tasks blocking this one that haven't ended. */
+    val blockers: List<String> = emptyList(),
+    val openSubtasks: Int = 0,
+    val subtasks: Int = 0,
 )
 
 /** The last successful sync. There is at most one row. */
@@ -113,7 +119,7 @@ interface ReminderDao {
 }
 
 /** A cache of server data: bump [version] on schema changes, and the old content is dropped. */
-@Database(entities = [Task::class, Sync::class, ShownReminder::class], version = 2, exportSchema = false)
+@Database(entities = [Task::class, Sync::class, ShownReminder::class], version = 3, exportSchema = false)
 @ColumnTypeConverters(Converters::class)
 abstract class TaskDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
@@ -134,7 +140,7 @@ class Converters {
     @ColumnTypeConverter
     fun toDate(value: String?): LocalDate? = value?.let(LocalDate::parse)
 
-    // Tags can't contain whitespace.
+    // Tags can't contain whitespace, and line breaks in blocker titles are replaced when caching.
     @ColumnTypeConverter
     fun fromTags(value: List<String>): String = value.joinToString("\n")
 
