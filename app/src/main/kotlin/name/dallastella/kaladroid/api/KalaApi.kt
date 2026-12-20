@@ -52,7 +52,17 @@ data class TaskDto(
     @SerialName("remind_at") val remindAt: String? = null,
     @SerialName("reminded_at") val remindedAt: String? = null,
     @SerialName("ended_at") val endedAt: String? = null,
+    // Relations: absent from kala servers that predate subtasks.
+    val parent: TaskRefDto? = null,
+    @SerialName("blocked_by") val blockedBy: List<TaskRefDto> = emptyList(),
+    val subtasks: SubtaskCountDto = SubtaskCountDto(),
 )
+
+@Serializable
+data class TaskRefDto(val id: Long, val title: String, val ended: Boolean = false)
+
+@Serializable
+data class SubtaskCountDto(val open: Int = 0, val total: Int = 0)
 
 @Serializable
 private data class QuickDto(val quick: String)
@@ -64,6 +74,11 @@ data class QuickParseDto(
     @SerialName("due_date") val dueDate: String? = null,
     @SerialName("remind_at") val remindAt: String? = null,
     val spent: PeriodDto? = null,
+    @SerialName("parent_id") val parentId: Long? = null,
+    val blocks: List<Long>? = null,
+    @SerialName("blocked_by") val blockedBy: List<Long>? = null,
+    /** Titles of the tasks named by id above, keyed by the id as a string. */
+    val refs: Map<String, String>? = null,
 )
 
 @Serializable

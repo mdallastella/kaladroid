@@ -157,6 +157,13 @@ private fun Preview(preview: QuickPreview, dates: DateLabels) {
             preview.dueDate?.let { Detail(stringResource(R.string.due, dates.day(it))) }
             preview.remindAt?.let { Detail(stringResource(R.string.reminder, dates.instant(it))) }
             preview.spent?.let { Detail(stringResource(R.string.spent, dates.period(it))) }
+            preview.parent?.let { Detail(stringResource(R.string.subtask_of, taskLabel(it))) }
+            if (preview.blocks.isNotEmpty()) {
+                Detail(stringResource(R.string.blocks, preview.blocks.joinToString(transform = ::taskLabel)))
+            }
+            if (preview.blockedBy.isNotEmpty()) {
+                Detail(stringResource(R.string.blocked_by, preview.blockedBy.joinToString(transform = ::taskLabel)))
+            }
             preview.tags.forEach { Detail(it, color = MaterialTheme.colorScheme.primary) }
         }
     }

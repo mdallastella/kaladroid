@@ -20,7 +20,7 @@ If `../kala` isn't checked out, read the files on GitHub (`mdallastella/kala`).
 - JSON under `<server URL>/api/v1`, with `Authorization: Bearer kala_pat_…`. `GET /me` is a cheap way to validate the URL and token, and returns the user's `timezone`.
 - Errors are `{"error": {"code", "message", "details?"}}`. Codes: `invalid` 400, `unauthorized` 401, `forbidden` 403, `not_found` 404, `conflict` 409, `too_large` 413, `rate_limited` 429, `internal` 500. `message` is meant for display, for example for quick-add syntax errors.
 - Request bodies reject unknown fields with a 400, so send only documented ones.
-- In `PATCH /tasks/{id}`, an absent field means "unchanged" and `null` clears it. Only `due_date` and `remind_at` accept `null`. The JSON serializer must therefore omit unset fields and still be able to send an explicit `null`.
+- In `PATCH /tasks/{id}`, an absent field means "unchanged" and `null` clears it. Only `due_date`, `remind_at` and `parent_id` accept `null`. The JSON serializer must therefore omit unset fields and still be able to send an explicit `null`.
 
 ## Endpoints for v1
 
@@ -35,6 +35,15 @@ If `../kala` isn't checked out, read the files on GitHub (`mdallastella/kala`).
 | `POST /reminders/{id}/ack` | acknowledge or snooze; `{id}` is the **task** id |
 | `GET /tags`, `GET /namespaces` | for quick-add completion and tag colours |
 | `GET /events` | server-sent events |
+
+## Subtasks and blocks
+
+- Subtasks go one level deep: a task has at most one parent, and a parent can't be a subtask. A new subtask takes its parent's `project:` tag unless it names one.
+- Task fields: `parent_id` (null when top-level), `parent` (`{id, title, ended}`, absent if the parent is in the trash), `blocks` and `blocked_by` (lists of `{id, title, ended}`, trashed tasks left out), `blocked` (a blocker hasn't ended), `subtasks` (`{open, total}`), `subtasks_tracked_seconds`, and `deleted_with` for tasks in the trash.
+- Create: `parent_id`, `blocks`, `blocked_by`, or in quick add `parent:12`, `blocks:12,15`, `blockedby:12`. Update: `parent_id` (`null` makes it top-level), `add_blocks`, `remove_blocks`, `add_blocked_by`, `remove_blocked_by`; quick add also takes `parent:none`, `-blocks:12`, `-blockedby:12` there.
+- `/tasks/parse` returns `parent_id`, `parent_clear`, `blocks`, `blocked_by`, `unblocks`, `unblocked_by`, and `refs`: the titles of those ids, keyed by the id as a string. An unknown id is a 400.
+- Closing a parent doesn't close its subtasks unless `close_cascade: true` comes with `closed: true`. Trashing a parent trashes its subtasks. Blocking is information only: blocked tasks can still be closed.
+- Filters: `parent:12|none`, `blocks:12`, `blockedby:12`, `blocked:yes`, `subtasks:open|any`. `parent:`, `blocks:`, `blockedby:`, `blocked:` and `subtasks:` are reserved and can't be tag namespaces.
 
 ## Reminders
 
