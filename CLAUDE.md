@@ -31,6 +31,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - AGP 9 compiles Kotlin itself: don't apply the `org.jetbrains.kotlin.android` plugin. The `kotlin` version in `gradle/libs.versions.toml` sets both the compiler and the Compose plugin.
 - detekt runs from the root project on `app/src`, because 1.23 doesn't support AGP 9's built-in Kotlin. Add new modules to `source` in the root `build.gradle.kts`, or they go unchecked.
 - Room is version 3 (`androidx.room3`): type converters are `@ColumnTypeConverter`. The database is only a cache, so bump its version instead of writing migrations.
+- Release builds are signed only when `keystore.properties` (gitignored, see `keystore.properties.example`) exists; otherwise, as in CI, they come out unsigned. Never create, read or commit the user's release key or its passwords.
 - Gradle runs on JDK 21, pinned in `gradle/gradle-daemon-jvm.properties`, whatever `JAVA_HOME` says.
 
 ## Git
