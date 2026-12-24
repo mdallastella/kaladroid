@@ -1,0 +1,1 @@
+Manage tasks and reminders on your self-hosted Kala server

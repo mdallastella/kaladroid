@@ -52,3 +52,33 @@ release certificate. To inspect the example keystore's certificate, run
 ```sh
 keytool -list -v -keystore "$HOME/keys/kaladroid-release.keystore" -alias kaladroid
 ```
+
+## Check reproducibility for F-Droid
+
+Start from a clean checkout of the exact commit used to build the signed APK.
+Leave out `keystore.properties`. Set `SIGNED_APK` to the absolute path of the
+signed APK outside the checkout and check its certificate as described above.
+You don't need the signing key.
+
+Use JDK 21, Android SDK Platform 37.2, and the Gradle wrapper. The local
+check used Android Build Tools 36.0.0 and `apksigcopier` 1.1.1. With
+[`apksigcopier`](https://github.com/obfusk/apksigcopier) on your PATH, run
+
+```sh
+export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
+./gradlew --no-build-cache --no-configuration-cache :app:assembleRelease &&
+  apksigcopier compare --unsigned "$SIGNED_APK" "$unsigned"
+```
+
+The comparison copies the signature onto a temporary copy of the rebuilt APK
+and checks it with `apksigner`. Exit status zero means the signature verified.
+To check for byte-for-byte equality as well, run
+
+```sh
+apksigcopier copy "$SIGNED_APK" "$unsigned" app/build/reproduced.apk &&
+  cmp "$SIGNED_APK" app/build/reproduced.apk
+```
+
+Repeat this check for each release. [F-Droid](https://f-droid.org/en/docs/Reproducible_Builds/)
+also needs to reproduce the APK in its own build environment.

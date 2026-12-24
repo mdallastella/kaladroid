@@ -1,0 +1,1 @@
+View open tasks, subtasks, and dependencies. Add tasks with a live preview and get reminders on your phone. Dismiss or snooze reminders from notifications and read your last synced list offline.

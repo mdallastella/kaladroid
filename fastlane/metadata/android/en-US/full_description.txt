@@ -1,0 +1,9 @@
+Kaladroid brings your open Kala tasks and reminders to Android. You need a self-hosted Kala server accessible over HTTPS and a personal access token from your Kala account.
+
+See what's due, which subtasks are still open, and what's blocking a task. Your list follows the open-task filter you use in Kala.
+
+Add a task in one line. Try “Call Sam #work due:fri remind:thu 9:00” to set a tag, a deadline, and a reminder. Kaladroid sends the text to your server as you type so you can check the preview before saving.
+
+Dismiss reminders or snooze them for 10 minutes or an hour directly from a notification. Your phone schedules reminders locally, so reminders that have already synced still work offline.
+
+You can read your last synced list without a connection. Adding tasks, dismissing reminders, and snoozing require access to your server.
